@@ -71,6 +71,48 @@ class NativeResultTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             module.validate(self.directory)
 
+    def test_totals_must_match_each_suite_and_the_aggregate(self):
+        wrapper = ET.Element("testsuites", tests="11")
+        names = sorted(module.EXPECTED)
+        first = self.report(names[:4], tests="4", skipped="0")
+        second = self.report(names[4:], tests="7", failures="0")
+        wrapper.extend([first, second])
+        path = self.directory / "TEST-native.xml"
+        ET.ElementTree(wrapper).write(path)
+        self.assertEqual(module.validate(self.directory), 11)
+        for node, count in ((wrapper, "10"), (first, "0"), (second, "-1"), (first, "4.0")):
+            with self.subTest(count=count):
+                original = node.get("tests")
+                node.set("tests", count)
+                ET.ElementTree(wrapper).write(path)
+                with self.assertRaisesRegex(ValueError, "count mismatch"):
+                    module.validate(self.directory)
+                node.set("tests", original)
+
+    def test_nonpassing_attributes_cannot_hide_behind_all_eleven_names(self):
+        for field, value in (("status", "notrun"), ("result", "skipped"),
+                             ("status", "failed"), ("result", "unknown"),
+                             ("disabled", "true"), ("ignored", "1"), ("skipped", "true")):
+            with self.subTest(field=field, value=value):
+                root = self.report(tests="11", errors="0", failures="0", skipped="0")
+                root.find("testcase").set(field, value)
+                ET.ElementTree(root).write(self.directory / "TEST-native.xml")
+                with self.assertRaises(ValueError):
+                    module.validate(self.directory)
+        root = self.report(tests="11")
+        root.find("testcase").attrib.update(status="run", result="passed", disabled="false")
+        ET.ElementTree(root).write(self.directory / "TEST-native.xml")
+        self.assertEqual(module.validate(self.directory), 11)
+
+    def test_case_names_in_metadata_are_not_executed_tests(self):
+        root = self.report(tests="11")
+        case = root.find("testcase")
+        root.remove(case)
+        ET.SubElement(root, "properties").append(case)
+        ET.ElementTree(root).write(self.directory / "TEST-native.xml")
+        with self.assertRaisesRegex(ValueError, "outside a suite"):
+            module.validate(self.directory)
+
     def test_wrong_class_or_extra_case(self):
         root = self.report()
         root.find("testcase").set("classname", "wrong.Class")

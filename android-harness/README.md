@@ -61,8 +61,11 @@ and scoped receipt are uploaded as a 30-day milestone artifact by
 this workflow; source provenance is in `test/runtime/rhino-lock.json`.
 
 The workflow also requires the exact eleven native JUnit testcase identities,
-with no missing, duplicate, skipped, failed or unexpected cases. A separate
-Python standard-library validator has negative report fixtures in the ordinary
+with no missing, duplicate, skipped, failed or unexpected cases. Each case
+must belong to a suite. Declared suite and aggregate totals must match the
+reported cases, and optional status or result markers must agree with a
+passing run. A complete name list alone cannot override a contradictory
+report. A separate Python standard-library validator has negative report fixtures in the ordinary
 CI suite. On success, `test-results/android-framework.json` records the checkout
 commit, script SHA-256, API level and partial-T3 scope; it is a CI-generated
 receipt, not hardware attestation. Failed validation removes an older receipt.
