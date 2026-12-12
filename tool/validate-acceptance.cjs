@@ -1,6 +1,8 @@
 'use strict';
 // Offline shape/invariant validation. Operator assertions are not cryptographic proof.
 const fs = require('node:fs');
+// src/android.js records the canonical form of java.util.UUID.randomUUID().
+const runIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const scenarios = Object.freeze([
     'fixture', 'capture_denied', 'shizuku_denied', 'foreground_switch',
     'rotation', 'stop', 'cold_restart', 'starrail_read_only'
@@ -36,7 +38,7 @@ function validate(record, binding) {
         requireValue(entry.result === 'pass', 'CASE_PENDING_OR_FAILED');
         const r = entry.run;
         if (!exactKeys(r, ['runId', 'mode', 'status', 'reason', 'actionCount', 'verificationFrames', 'deviceValidation'], 'RUN')) continue;
-        requireValue(typeof r.runId === 'string' && /^[a-f0-9-]{36}$/.test(r.runId) && !runIds.has(r.runId), 'RUN_ID');
+        requireValue(typeof r.runId === 'string' && runIdPattern.test(r.runId) && !runIds.has(r.runId), 'RUN_ID');
         runIds.add(r.runId);
         const fixture = entry.scenario === 'fixture';
         // Requested count may be one even when a late guard prevented injection.
@@ -62,6 +64,10 @@ function validate(record, binding) {
                 r.deviceValidation === 'not_established' && r.verificationFrames === 0, 'NEGATIVE_RESULT');
             if (['capture_denied', 'shizuku_denied'].includes(entry.scenario))
                 requireValue(r.actionCount === 0, 'PREFLIGHT_ACTION_COUNT');
+            // The dedicated rotation button uses the read-only probe, unlike
+            // a regular fixture that can rotate after persisting tap intent.
+            if (entry.scenario === 'rotation')
+                requireValue(r.actionCount === 0, 'ROTATION_ACTION_COUNT');
         }
     }
     requireValue(scenarios.every(s => seen.has(s)), 'MISSING_CASE');
