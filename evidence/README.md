@@ -7,7 +7,10 @@ Run each scenario on the exact reviewed script; stop a prior run and relaunch
 before the next scenario. Record only the fields permitted by the template.
 Copy runId/mode/status/reason/actionCount/deviceValidation from that run's exported
 report; use `verificationFrames: 0` and `reason: null` when absent. Do not replace
-observed values with expected values to make validation pass.
+observed values with expected values to make validation pass. Each run ID must
+be a distinct lowercase UUIDv4 as exported by the Android host. Use the dedicated
+read-only rotation probe for the rotation case. A regular fixture that rotates
+after recording tap intent cannot substitute for that probe.
 
 | Scenario | How to observe | Required observation |
 | --- | --- | --- |

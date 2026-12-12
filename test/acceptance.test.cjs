@@ -35,6 +35,27 @@ test('missing, duplicate or reused cases and reports cannot satisfy acceptance',
         const r=fixture();mutate(r);assert.ok(validate(r,binding).length);
     }
 });
+test('run IDs must have the UUID version, variant and layout exported by the host',()=>{
+    for (const id of ['-'.repeat(36), 'a'.repeat(36),
+        '00000000-0000-0000-0000-000000000000',
+        '12345678-1234-1234-8123-123456789abc',
+        '12345678-1234-4234-7123-123456789abc',
+        '1234567-81234-4234-8123-123456789abc']) {
+        const record=fixture();
+        record.cases[0].run.runId=id;
+        assert.deepEqual(validate(record,binding), ['RUN_ID']);
+    }
+});
+test('the dedicated rotation probe cannot request input even if no tap was observed',()=>{
+    const record=fixture();
+    record.cases.find(c=>c.scenario==='rotation').run.actionCount=1;
+    assert.deepEqual(validate(record,binding), ['ROTATION_ACTION_COUNT']);
+});
+test('a late foreground guard can block a persisted request before delivery',()=>{
+    const record=fixture();
+    record.cases.find(c=>c.scenario==='foreground_switch').run.actionCount=1;
+    assert.deepEqual(validate(record,binding), []);
+});
 test('read-only results and action intent cannot satisfy completed fixture',()=>{
     for(const mutate of [r=>r.cases[0].run.status='observed',r=>r.cases[0].run.verificationFrames=1,
         r=>r.cases[0].run.deviceValidation='device_verified', r=>r.cases[0].observedInputCount=0,
